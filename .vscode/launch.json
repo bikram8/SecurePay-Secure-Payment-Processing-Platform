@@ -1,0 +1,25 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "java",
+      "name": "SecurePay (H2, default)",
+      "request": "launch",
+      "mainClass": "com.securepay.SecurePayApplication",
+      "projectName": "securepay"
+    },
+    {
+      "type": "java",
+      "name": "SecurePay (PostgreSQL)",
+      "request": "launch",
+      "mainClass": "com.securepay.SecurePayApplication",
+      "projectName": "securepay",
+      "env": {
+        "SPRING_PROFILES_ACTIVE": "postgres",
+        "SPRING_DATASOURCE_URL": "jdbc:postgresql://localhost:5432/securepay",
+        "SPRING_DATASOURCE_USERNAME": "securepay",
+        "SPRING_DATASOURCE_PASSWORD": "securepay"
+      }
+    }
+  ]
+}

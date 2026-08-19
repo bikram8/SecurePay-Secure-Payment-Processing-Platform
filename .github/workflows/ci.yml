@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: securepay
+          POSTGRES_USER: securepay
+          POSTGRES_PASSWORD: securepay
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Compile
+        run: mvn -B clean compile
+
+      - name: Unit tests
+        run: mvn -B test
+
+      - name: Integration tests (H2)
+        run: mvn -B verify
+
+      - name: Integration tests (PostgreSQL)
+        env:
+          SPRING_PROFILES_ACTIVE: postgres
+          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/securepay
+          SPRING_DATASOURCE_USERNAME: securepay
+          SPRING_DATASOURCE_PASSWORD: securepay
+        run: mvn -B verify -Dtest.profiles=test,postgres
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-report
+          path: target/site/jacoco/
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build -t securepay:${{ github.sha }} .
+
+      - name: Smoke test the container
+        run: |
+          docker run -d --name sp -p 8080:8080 securepay:${{ github.sha }}
+          for i in $(seq 1 45); do
+            curl -fsS http://localhost:8080/actuator/health && break || sleep 2
+          done
+          curl -fsS http://localhost:8080/actuator/health
+          docker rm -f sp

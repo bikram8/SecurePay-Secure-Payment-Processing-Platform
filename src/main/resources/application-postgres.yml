@@ -1,0 +1,9 @@
+spring:
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/securepay}
+    username: ${SPRING_DATASOURCE_USERNAME:securepay}
+    password: ${SPRING_DATASOURCE_PASSWORD:securepay}
+    driver-class-name: org.postgresql.Driver
+  h2:
+    console:
+      enabled: false
